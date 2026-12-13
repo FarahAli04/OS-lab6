@@ -6,6 +6,8 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <functional>
+
 using namespace std;
 // One process as read from the input.
 // Fields: name (char), arrival, service (policies 1-7), priority (policy 8)
