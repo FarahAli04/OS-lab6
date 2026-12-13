@@ -1,15 +1,3 @@
-// ============================================================================
-// CC373 Operating Systems - Lab 6: CPU Scheduling Policies
-//
-// Ownership key used in comments below:
-//   [SHARED]    agree on this together before splitting up
-//   [PERSON A]  heavier share
-//   [PERSON B]  lighter share
-//
-// Also owned by Person B (not in this file): Makefile (must produce binary
-// "lab6"), README, and running the diff tests against every provided case.
-// ============================================================================
-
 #include <algorithm>
 #include <cstdio>
 #include <iostream>
@@ -20,26 +8,34 @@
 #include <vector>
 
 using namespace std;
-
 // ============================================================================
 // [SHARED] Common types and conventions
 // ============================================================================
 
 // One process as read from the input.
 // Fields: name (char), arrival, service (policies 1-7), priority (policy 8)
-struct Process {
+struct Process{
+    char Pname;
+    int arrivalTime;
+    int servicePolicyNumber;
+    int priority;
 };
 
 // One requested policy, e.g. "2-4" -> id 2, param 4; "1" -> id 1, param -1
 // Fields: id (1..8), param (quantum q for RR and Aging, -1 otherwise)
 struct Policy {
+    int policyId;
+    int params; 
 };
 
 // Everything parsed from stdin.
 // Fields: traceMode, list of policies, lastInstant, list of processes
 struct Input {
+    int tracingMode;
+    vector<Policy> policies;
+    int lastInstant;
+    vector<Process> procs;      
 };
-
 // CONVENTION: every algorithm returns a Timeline of size lastInstant.
 //   timeline[t] = name of the process running during [t, t+1),
 //                 or IDLE if nobody is running.
