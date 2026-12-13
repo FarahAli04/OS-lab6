@@ -221,6 +221,7 @@ void printStats(const Policy &p, const vector<Process> &procs,
     printf("\n");
 }
 
+// as the three upcoming fns share the same structure, we can factor out the common part into this auxiliary function.
 typedef function<bool(const Process &, const Process &, int)> BetterFn;
 
 Timeline runPolicyAUX(const vector<Process> &procs, int lastInstant,
