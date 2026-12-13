@@ -44,6 +44,7 @@ string readInputLine()
     return line;
 }
 
+// cut into pieces at a separator.
 vector<string> splitString(const string &s, char separator)
 {
     vector<string> parts;
@@ -63,7 +64,7 @@ vector<string> splitString(const string &s, char separator)
     parts.push_back(current); // last piece, after the loop
     return parts;
 }
-
+// Read the file in the order it appears.
 Input parseInput()
 {
     Input input;
@@ -104,7 +105,7 @@ Input parseInput()
     }
     return input;
 }
-
+// map the policy number to the label the output uses.
 string policyName(const Policy &p)
 {
     switch (p.policyId)
@@ -128,7 +129,7 @@ string policyName(const Policy &p)
     }
     return "";
 }
-
+// prints the tracing table according to the example in the lab manual
 void printTrace(const Policy &p, const vector<Process> &procs,
                 const Timeline &tl, int lastInstant)
 {
@@ -164,7 +165,7 @@ void printTrace(const Policy &p, const vector<Process> &procs,
         printf("-");
     printf("\n\n");
 }
-
+// prints the Stats table according to the example in the lab manual
 void printStats(const Policy &p, const vector<Process> &procs,
                 const Timeline &tl, int lastInstant)
 {
@@ -221,9 +222,9 @@ void printStats(const Policy &p, const vector<Process> &procs,
     printf("\n");
 }
 
-// as the three upcoming fns share the same structure, we can factor out the common part into this auxiliary function.
 typedef function<bool(const Process &, const Process &, int)> BetterFn;
-
+// as the three upcoming fns share the same structure,
+// we can factor out the common part into this auxiliary function.
 Timeline runPolicyAUX(const vector<Process> &procs, int lastInstant,
                    BetterFn better) {
   Timeline t1(lastInstant, IDLE);
@@ -282,7 +283,10 @@ Timeline runHRRN(const vector<Process> &procs, int lastInstant){
         return a.arrivalTime < b.arrivalTime;
     });
 }
-
+ // New arrival --> readyQueue
+ // remaining == 0 --> CPU is empty now
+ // quantumLeft == 0  and not done --> ready and CPU is empty now
+ // if CPU is empty --> take the front process from readyQueue
 Timeline runRR(const vector<Process> &procs, int lastInstant, int q)
 {
     Timeline t1(lastInstant, IDLE);
@@ -328,7 +332,12 @@ Timeline runRR(const vector<Process> &procs, int lastInstant, int q)
     }
     return t1;
 }
-
+// Every tick, look at all the processes that have arrived and aren't finished,
+// and give the CPU to the one with the least time remaining. 
+// If a new process arrives with less remaining time than the one running,
+// it wins at that tick and the old one simply waits.
+// Ties:f two processes have the same remaining time, pick the one that arrived earlier.
+// If they arrived at the same time, pick the one listed first in the input.
 Timeline runSRT(const vector<Process> &procs, int lastInstant)
 {
     Timeline t1(lastInstant, IDLE);
@@ -363,7 +372,11 @@ Timeline runSRT(const vector<Process> &procs, int lastInstant)
     }
     return t1;
 }
-
+// if we supposed every process starts at line 0
+// The CPU always serves the lowest-numbered line that isn't empty.
+// A process that uses up its turn without finishing is demoted to the next line down.
+// The length of a turn depends on the line. For FB-1 it's always 1 tick. For FB-2i line i gives 2^i ticks, so 1, 2, 4, 8, and so on. In code that's 1 << level.
+// Same 4 steps as RR
 Timeline runFeedback(const vector<Process> &procs, int lastInstant,
                      bool exponential)
 {
@@ -425,7 +438,8 @@ Timeline runFeedback(const vector<Process> &procs, int lastInstant,
     }
     return t1;
 }
-
+// Every process has a priority number, and a higher number wins.
+// A plain "highest priority runs" policy would starve low-priority processes forever, so Aging adjusts the numbers as time passes.
 Timeline runAging(const vector<Process> &procs, int lastInstant, int q)
 {
     Timeline tl(lastInstant, IDLE);
@@ -478,7 +492,7 @@ Timeline runAging(const vector<Process> &procs, int lastInstant, int q)
     }
     return tl;
 }
-
+// take a policy and calls the right algorithm using the policyId
 Timeline runPolicy(const Policy &p, const Input &in)
 {
     switch (p.policyId)
