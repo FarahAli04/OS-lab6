@@ -252,11 +252,84 @@ Timeline runHRRN(const vector<Process> &procs, int lastInstant);
 // 2. Round Robin with quantum q.
 // Watch the tie case: a process arriving at the same instant a quantum
 // expires. Match whatever order the expected outputs use.
-Timeline runRR(const vector<Process> &procs, int lastInstant, int q);
+Timeline runRR(const vector<Process> &procs, int lastInstant, int q){
+    Timeline t1(lastInstant,IDLE);
+    int size = procs.size();
+    vector<int> remainingTicks(size);
+    for (int i = 0 ; i < size ; i ++){
+        remainingTicks[i] = procs[i].servicePolicyNumber;
+    }
+    queue<int> readyQueue;
+    int currentnlyRunningProcess = -1;
+    int quantumLeft = 0;
+       for (int j = 0; j < lastInstant; j++)
+    {
+        for (int i = 0; i < size; i++)
+        {
+            if (procs[i].arrivalTime == j)
+            {
+                readyQueue.push(i);
+            }
+        }                                 
+        if (currentnlyRunningProcess != -1 && remainingTicks[currentnlyRunningProcess] == 0)
+        {
+            currentnlyRunningProcess = -1;
+        }
+        else if (currentnlyRunningProcess != -1 && quantumLeft == 0)
+        {
+            readyQueue.push(currentnlyRunningProcess);
+            currentnlyRunningProcess = -1;
+        }
+        if (currentnlyRunningProcess == -1 && !readyQueue.empty())
+        {
+            currentnlyRunningProcess = readyQueue.front();
+            readyQueue.pop();
+            quantumLeft = q;
+        }
+        if (currentnlyRunningProcess != -1)
+        {
+            t1[j] = procs[currentnlyRunningProcess].Pname;
+            remainingTicks[currentnlyRunningProcess]--;
+            quantumLeft--;
+        }
+    }
+    return t1;
+}
 
 // 4. SRT: at every time unit, run the ready process with the least remaining
 // time (preempting if needed).
-Timeline runSRT(const vector<Process> &procs, int lastInstant);
+Timeline runSRT(const vector<Process> &procs, int lastInstant){
+    Timeline t1(lastInstant,IDLE);
+    int size = procs.size();
+    vector<int> remaining(size);
+    for(int i =0 ; i < size ; i++){
+        remaining[i] = procs[i].servicePolicyNumber;
+    }
+    for(int j = 0 ; j < lastInstant ; j ++){
+        int bestProcess = -1;
+        for (int i = 0; i < size; i++)
+        {
+            // only processes that have arrived and still need time
+            if (procs[i].arrivalTime <= j && remaining[i] > 0)
+            {
+                if (bestProcess == -1 ||
+                    remaining[i] < remaining[bestProcess] ||
+                    (remaining[i] == remaining[bestProcess] &&
+                     procs[i].arrivalTime < procs[bestProcess].arrivalTime))
+                {
+                    bestProcess = i;
+                }
+            }
+        }
+         if (bestProcess != -1)     
+        {
+            t1[j] = procs[bestProcess].Pname;
+            remaining[bestProcess]--;
+        }
+    }
+    return t1;
+}
+
 
 // 6 and 7. Feedback. Queue level i has quantum 1 when !exponential (FB-1),
 // or 2^i when exponential (FB-2i).
@@ -269,9 +342,9 @@ Timeline runFeedback(const vector<Process> &procs, int lastInstant,
     //   3) pick the highest priority among all eligible processes
     //      (round-robin among equals)
     // The whole ready list is traversed each time, per the handout.
-    Timeline runAging(const vector<Process> &procs, int lastInstant, int q);
+Timeline runAging(const vector<Process> &procs, int lastInstant, int q);
     
-    Timeline runPolicy(const Policy &p, const Input &in)
+Timeline runPolicy(const Policy &p, const Input &in)
     {
         switch (p.policyId)
         {
@@ -324,17 +397,6 @@ int main()
 // ============================================================================
 
 // ---------------------------- [PERSON A] ------------------------------------
-
-Timeline runRR(const vector<Process> &procs, int lastInstant, int q)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
-Timeline runSRT(const vector<Process> &procs, int lastInstant)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
 Timeline runFeedback(const vector<Process> &procs, int lastInstant,
                      bool exponential)
 {
