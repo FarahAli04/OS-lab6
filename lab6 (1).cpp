@@ -255,6 +255,7 @@ Timeline runPolicyAUX(const vector<Process> &procs, int lastInstant,
 }
 
 // 1. FCFS: run in order of arrival.
+//  tie break: input order
 Timeline runFCFS(const vector<Process> &procs, int lastInstant){
     return runPolicyAUX (procs, lastInstant, [](const Process &a, const Process &b, int t) {
         return a.arrivalTime < b.arrivalTime;
@@ -262,7 +263,7 @@ Timeline runFCFS(const vector<Process> &procs, int lastInstant){
 }
 
 // 3. SPN: among ready processes, pick the smallest service time.
-// tie break: first arrival
+// tie break: first arrival then input order
 Timeline runSPN(const vector<Process> &procs, int lastInstant){
     return runPolicyAUX( procs, lastInstant, [](const Process &a, const Process &b, int t) {
         if (a.servicePolicyNumber != b.servicePolicyNumber){
@@ -274,6 +275,7 @@ Timeline runSPN(const vector<Process> &procs, int lastInstant){
 
 // 5. HRRN: among ready processes, pick the highest (waiting + service) /
 // service.
+// tie break: first arrival then input order
 Timeline runHRRN(const vector<Process> &procs, int lastInstant){
     return runPolicyAUX (procs, lastInstant, [](const Process &a , const Process &b, int t){
         long long ratioA = (long long)(t- a.arrivalTime + a.servicePolicyNumber)* b.servicePolicyNumber;
