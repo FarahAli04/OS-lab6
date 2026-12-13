@@ -235,15 +235,68 @@ void printStats(const Policy &p, const vector<Process> &procs,
 // when the CPU is free, pick the best ready process and run it to completion)
 // ============================================================================
 
+
+// as the three upcoming fns share the same structure, we can factor out the common code into this aux fn.
+typedef function<bool(const Process &, const Process &, int)> BetterFn;
+
+Timeline runPolicyAUX(const vector<Process> &procs, int lastInstant,
+                   BetterFn better) {
+  Timeline t1(lastInstant, IDLE);
+  int n = procs.size();
+  vector<bool> finished(n, false); // to know if a process is finished or not
+  int t = 0;
+  while (t < lastInstant) {
+    int bestPro = -1;
+    for (int i = 0; i < n; i++) {
+      if (finished[i] || procs[i].arrivalTime > t)
+        continue;
+      if (bestPro == -1 || better(procs[i], procs[bestPro], t)) {
+        bestPro = i;
+      }
+    }
+
+    if (bestPro == -1) {
+      t++;
+      continue;
+    }
+
+    for (int j = 0; j < procs[bestPro].servicePolicyNumber && t < lastInstant;
+         j++)
+      t1[t++] = procs[bestPro].Pname;
+    finished[bestPro] = true;
+  }
+    return t1;
+}
+
 // 1. FCFS: run in order of arrival.
-Timeline runFCFS(const vector<Process> &procs, int lastInstant);
+Timeline runFCFS(const vector<Process> &procs, int lastInstant){
+    return runPolicyAUX (procs, lastInstant, [](const Process &a, const Process &b, int t) {
+        return a.arrivalTime < b.arrivalTime;
+    });
+}
 
 // 3. SPN: among ready processes, pick the smallest service time.
-// Decide a tie-break rule (e.g. earlier arrival) and check it against tests.
-Timeline runSPN(const vector<Process> &procs, int lastInstant);
+// tie break: first arrival
+Timeline runSPN(const vector<Process> &procs, int lastInstant){
+    return runPolicyAUX( procs, lastInstant, [](const Process &a, const Process &b, int t) {
+        if (a.servicePolicyNumber != b.servicePolicyNumber){
+            return a.servicePolicyNumber < b.servicePolicyNumber;
+        }
+        return a.arrivalTime < b.arrivalTime;
+    });
+}
 
-// 5. HRRN: among ready processes, pick the highest (waiting + service) / service.
-Timeline runHRRN(const vector<Process> &procs, int lastInstant);
+// 5. HRRN: among ready processes, pick the highest (waiting + service) /
+// service.
+Timeline runHRRN(const vector<Process> &procs, int lastInstant){
+    return runPolicyAUX (procs, lastInstant, [](const Process &a , const Process &b, int t){
+        long long ratioA = (long long)(t- a.arrivalTime + a.servicePolicyNumber)* b.servicePolicyNumber;
+        long long ratioB =(long long)(t- b.arrivalTime + b.servicePolicyNumber) * a.servicePolicyNumber;
+        if (ratioA != ratioB)
+            return ratioA > ratioB;
+        return a.arrivalTime < b.arrivalTime;
+    });
+}
 
 // ============================================================================
 // [PERSON A] Preemptive / quantum-based policies
@@ -408,19 +461,3 @@ Timeline runAging(const vector<Process> &procs, int lastInstant, int q)
      return Timeline(lastInstant, IDLE);
 }
 
-// ---------------------------- [PERSON B] ------------------------------------
-
-Timeline runFCFS(const vector<Process> &procs, int lastInstant)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
-Timeline runSPN(const vector<Process> &procs, int lastInstant)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
-Timeline runHRRN(const vector<Process> &procs, int lastInstant)
-{
-     return Timeline(lastInstant, IDLE);
-}
