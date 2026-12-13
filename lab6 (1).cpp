@@ -8,9 +8,8 @@
 #include <vector>
 #include <functional>
 
+
 using namespace std;
-// One process as read from the input.
-// Fields: name (char), arrival, service (policies 1-7), priority (policy 8)
 struct Process
 {
     char Pname;
@@ -19,16 +18,12 @@ struct Process
     int priority;
 };
 
-// One requested policy, e.g. "2-4" -> id 2, param 4; "1" -> id 1, param -1
-// Fields: id (1..8), param (quantum q for RR and Aging, -1 otherwise)
 struct Policy
 {
     int policyId;
     int params;
 };
 
-// Everything parsed from stdin.
-// Fields: traceMode, list of policies, lastInstant, list of processes
 struct Input
 {
     int tracingMode;
@@ -37,11 +32,6 @@ struct Input
     vector<Process> procs;
 };
 
-// CONVENTION: every algorithm returns a Timeline of size lastInstant.
-//   timeline[t] = name of the process running during [t, t+1),
-//                 or IDLE if nobody is running.
-// Trace and stats output are both derived from this, so algorithms never
-// print anything themselves.
 typedef vector<char> Timeline;
 const char IDLE = '\0';
 
@@ -115,8 +105,6 @@ Input parseInput()
     return input;
 }
 
-// Display name for a policy line in the output, e.g. "FCFS", "RR-4", "FB-2i".
-// Check the exact spelling against the expected output files.
 string policyName(const Policy &p)
 {
     switch (p.policyId)
@@ -177,10 +165,6 @@ void printTrace(const Policy &p, const vector<Process> &procs,
     printf("\n\n");
 }
 
-// Computes and prints the stats table (finish, turnaround, normalized
-// turnaround, and means) for one policy. See 01b-output.txt for the format.
-// Finish time can be derived from the timeline: last time unit a process ran,
-// plus 1.
 void printStats(const Policy &p, const vector<Process> &procs,
                 const Timeline &tl, int lastInstant)
 {
@@ -193,7 +177,7 @@ void printStats(const Policy &p, const vector<Process> &procs,
     {
         for (int t = 0; t < lastInstant; t++)
             if (tl[t] == procs[i].Pname)
-                finish[i] = t + 1;                 // keeps the last tick it ran, plus 1
+                finish[i] = t + 1; // keeps the last tick it ran, plus 1
 
         turnaround[i] = finish[i] - procs[i].arrivalTime;
         norm[i] = (double)turnaround[i] / procs[i].servicePolicyNumber;
@@ -205,40 +189,38 @@ void printStats(const Policy &p, const vector<Process> &procs,
     printf("%s\n", policyName(p).c_str());
 
     printf("%-11s|", "Process");
-    for (int i = 0; i < n; i++) printf("  %c  |", procs[i].Pname);
+    for (int i = 0; i < n; i++)
+        printf("  %c  |", procs[i].Pname);
     printf("\n");
 
     printf("%-11s|", "Arrival");
-    for (int i = 0; i < n; i++) printf(" %2d  |", procs[i].arrivalTime);
+    for (int i = 0; i < n; i++)
+        printf(" %2d  |", procs[i].arrivalTime);
     printf("\n");
 
     printf("%-11s|", "Service");
-    for (int i = 0; i < n; i++) printf(" %2d  |", procs[i].servicePolicyNumber);
+    for (int i = 0; i < n; i++)
+        printf(" %2d  |", procs[i].servicePolicyNumber);
     printf(" Mean|\n");
 
     printf("%-11s|", "Finish");
-    for (int i = 0; i < n; i++) printf(" %2d  |", finish[i]);
+    for (int i = 0; i < n; i++)
+        printf(" %2d  |", finish[i]);
     printf("-----|\n");
 
     printf("%-11s|", "Turnaround");
-    for (int i = 0; i < n; i++) printf(" %2d  |", turnaround[i]);
+    for (int i = 0; i < n; i++)
+        printf(" %2d  |", turnaround[i]);
     printf("%5.2f|\n", sumTurn / n);
 
     printf("%-11s|", "NormTurn");
-    for (int i = 0; i < n; i++) printf("%5.2f|", norm[i]);
+    for (int i = 0; i < n; i++)
+        printf("%5.2f|", norm[i]);
     printf("%5.2f|\n", sumNorm / n);
 
     printf("\n");
 }
 
-
-// ============================================================================
-// [PERSON B] Non-preemptive policies (all three share the same structure:
-// when the CPU is free, pick the best ready process and run it to completion)
-// ============================================================================
-
-
-// as the three upcoming fns share the same structure, we can factor out the common code into this aux fn.
 typedef function<bool(const Process &, const Process &, int)> BetterFn;
 
 Timeline runPolicyAUX(const vector<Process> &procs, int lastInstant,
@@ -300,24 +282,19 @@ Timeline runHRRN(const vector<Process> &procs, int lastInstant){
     });
 }
 
-// ============================================================================
-// [PERSON A] Preemptive / quantum-based policies
-// ============================================================================
-
-// 2. Round Robin with quantum q.
-// Watch the tie case: a process arriving at the same instant a quantum
-// expires. Match whatever order the expected outputs use.
-Timeline runRR(const vector<Process> &procs, int lastInstant, int q){
-    Timeline t1(lastInstant,IDLE);
+Timeline runRR(const vector<Process> &procs, int lastInstant, int q)
+{
+    Timeline t1(lastInstant, IDLE);
     int size = procs.size();
     vector<int> remainingTicks(size);
-    for (int i = 0 ; i < size ; i ++){
+    for (int i = 0; i < size; i++)
+    {
         remainingTicks[i] = procs[i].servicePolicyNumber;
     }
     queue<int> readyQueue;
     int currentnlyRunningProcess = -1;
     int quantumLeft = 0;
-       for (int j = 0; j < lastInstant; j++)
+    for (int j = 0; j < lastInstant; j++)
     {
         for (int i = 0; i < size; i++)
         {
@@ -325,7 +302,7 @@ Timeline runRR(const vector<Process> &procs, int lastInstant, int q){
             {
                 readyQueue.push(i);
             }
-        }                                 
+        }
         if (currentnlyRunningProcess != -1 && remainingTicks[currentnlyRunningProcess] == 0)
         {
             currentnlyRunningProcess = -1;
@@ -351,16 +328,17 @@ Timeline runRR(const vector<Process> &procs, int lastInstant, int q){
     return t1;
 }
 
-// 4. SRT: at every time unit, run the ready process with the least remaining
-// time (preempting if needed).
-Timeline runSRT(const vector<Process> &procs, int lastInstant){
-    Timeline t1(lastInstant,IDLE);
+Timeline runSRT(const vector<Process> &procs, int lastInstant)
+{
+    Timeline t1(lastInstant, IDLE);
     int size = procs.size();
     vector<int> remaining(size);
-    for(int i =0 ; i < size ; i++){
+    for (int i = 0; i < size; i++)
+    {
         remaining[i] = procs[i].servicePolicyNumber;
     }
-    for(int j = 0 ; j < lastInstant ; j ++){
+    for (int j = 0; j < lastInstant; j++)
+    {
         int bestProcess = -1;
         for (int i = 0; i < size; i++)
         {
@@ -376,7 +354,7 @@ Timeline runSRT(const vector<Process> &procs, int lastInstant){
                 }
             }
         }
-         if (bestProcess != -1)     
+        if (bestProcess != -1)
         {
             t1[j] = procs[bestProcess].Pname;
             remaining[bestProcess]--;
@@ -385,38 +363,144 @@ Timeline runSRT(const vector<Process> &procs, int lastInstant){
     return t1;
 }
 
-
-// 6 and 7. Feedback. Queue level i has quantum 1 when !exponential (FB-1),
-// or 2^i when exponential (FB-2i).
 Timeline runFeedback(const vector<Process> &procs, int lastInstant,
-    bool exponential);
-    
-    // 8. Aging with quantum q. On each scheduling decision:
-    //   1) the current process's priority is reset to its initial priority
-    //   2) every ready (non-current) process's priority is increased by 1
-    //   3) pick the highest priority among all eligible processes
-    //      (round-robin among equals)
-    // The whole ready list is traversed each time, per the handout.
-Timeline runAging(const vector<Process> &procs, int lastInstant, int q);
-    
-Timeline runPolicy(const Policy &p, const Input &in)
+                     bool exponential)
+{
+    Timeline t1(lastInstant, IDLE);
+    int size = procs.size();
+    vector<int> remaining(size);
+    for (int i = 0; i < size; i++)
     {
-        switch (p.policyId)
-        {
-            case 1: return runFCFS(in.procs, in.lastInstant);
-            case 2: return runRR(in.procs, in.lastInstant, p.params);
-            case 3: return runSPN(in.procs, in.lastInstant);
-            case 4: return runSRT(in.procs, in.lastInstant);
-            case 5: return runHRRN(in.procs, in.lastInstant);
-            case 6: return runFeedback(in.procs, in.lastInstant, false);
-            case 7: return runFeedback(in.procs, in.lastInstant, true);
-            case 8: return runAging(in.procs, in.lastInstant, p.params);
-        }
-        return Timeline(in.lastInstant, IDLE);   // unknown policy number: empty timeline
+        remaining[i] = procs[i].servicePolicyNumber;
     }
-// ============================================================================
-// [PERSON A] main
-// ============================================================================
+    vector<queue<int>> levels(1);
+    int currentlyRunningProcess = -1;
+    int processLevel = 0;
+    int quantumLeft = 0;
+    for (int j = 0; j < lastInstant; j++)
+    {
+        for (int i = 0; i < size; i++)
+        {
+            if (procs[i].arrivalTime == j)
+                levels[0].push(i);
+        }
+        if (currentlyRunningProcess != -1 && remaining[currentlyRunningProcess] == 0)
+        {
+            currentlyRunningProcess = -1;
+        }
+        else if (currentlyRunningProcess != -1 && quantumLeft == 0)
+        {
+            bool othersWaiting = false;
+            for (size_t L = 0; L < levels.size(); L++)
+                if (!levels[L].empty())
+                    othersWaiting = true;
+
+            int next = othersWaiting ? processLevel + 1 : processLevel;
+            if (next >= (int)levels.size())
+                levels.resize(next + 1);
+            levels[next].push(currentlyRunningProcess);
+            currentlyRunningProcess = -1;
+        }
+        if (currentlyRunningProcess == -1)
+        {
+            for (size_t L = 0; L < levels.size(); L++)
+            {
+                if (!levels[L].empty())
+                {
+                    currentlyRunningProcess = levels[L].front();
+                    levels[L].pop();
+                    processLevel = L;
+                    quantumLeft = exponential ? (1 << L) : 1;
+                    break;
+                }
+            }
+        }
+        if (currentlyRunningProcess != -1)
+        {
+            t1[j] = procs[currentlyRunningProcess].Pname;
+            remaining[currentlyRunningProcess]--;
+            quantumLeft--;
+        }
+    }
+    return t1;
+}
+
+Timeline runAging(const vector<Process> &procs, int lastInstant, int q)
+{
+    Timeline tl(lastInstant, IDLE);
+    int n = procs.size();
+
+    vector<int> prio(n); // current priorities
+    for (int i = 0; i < n; i++)
+        prio[i] = procs[i].priority; // starting priorities
+
+    vector<int> ready;
+    int cur = -1;
+
+    for (int t = 0; t < lastInstant; t++)
+    {
+        for (int i = 0; i < n; i++)
+            if (procs[i].arrivalTime == t)
+                ready.push_back(i);
+
+        if (t % q == 0)
+        {
+            // 1. the process that was running: reset its priority, send it to the back
+            if (cur != -1)
+            {
+                prio[cur] = procs[cur].priority;
+                ready.push_back(cur);
+            }
+
+            for (int i : ready)
+                if (i != cur)
+                    prio[i]++;
+
+            if (!ready.empty())
+            {
+                int best = 0;
+                for (int k = 1; k < (int)ready.size(); k++)
+                    if (prio[ready[k]] > prio[ready[best]])
+                        best = k;
+
+                cur = ready[best];
+                ready.erase(ready.begin() + best);
+            }
+            else
+            {
+                cur = -1;
+            }
+        }
+
+        if (cur != -1)
+            tl[t] = procs[cur].Pname;
+    }
+    return tl;
+}
+
+Timeline runPolicy(const Policy &p, const Input &in)
+{
+    switch (p.policyId)
+    {
+    case 1:
+        return runFCFS(in.procs, in.lastInstant);
+    case 2:
+        return runRR(in.procs, in.lastInstant, p.params);
+    case 3:
+        return runSPN(in.procs, in.lastInstant);
+    case 4:
+        return runSRT(in.procs, in.lastInstant);
+    case 5:
+        return runHRRN(in.procs, in.lastInstant);
+    case 6:
+        return runFeedback(in.procs, in.lastInstant, false);
+    case 7:
+        return runFeedback(in.procs, in.lastInstant, true);
+    case 8:
+        return runAging(in.procs, in.lastInstant, p.params);
+    }
+    return Timeline(in.lastInstant, IDLE); // unknown policy number: empty timeline
+}
 
 int main()
 {
@@ -424,8 +508,8 @@ int main()
 
     for (const Policy &p : input.policies)
     {
-        Input run = input;                          // a copy we can change
-        if (!input.tracingMode && p.policyId != 8)  // stats mode: simulate until everyone finishes
+        Input run = input;                         // a copy we can change
+        if (!input.tracingMode && p.policyId != 8) // stats mode: simulate until everyone finishes
         {
             int maxArrival = 0, totalService = 0;
             for (const Process &pr : input.procs)
@@ -445,21 +529,3 @@ int main()
     }
     return 0;
 }
-
-// ============================================================================
-// Stubs: fill in below. Each person keeps their own block together so
-// merging is just copy-paste.
-// ============================================================================
-
-// ---------------------------- [PERSON A] ------------------------------------
-Timeline runFeedback(const vector<Process> &procs, int lastInstant,
-                     bool exponential)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
-Timeline runAging(const vector<Process> &procs, int lastInstant, int q)
-{
-     return Timeline(lastInstant, IDLE);
-}
-
